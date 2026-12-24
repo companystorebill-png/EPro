@@ -1,0 +1,30 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Unzip project
+        run: |
+          zip=$(ls *.zip 2>/dev/null | sort -V | tail -1)
+          if [ -n "$zip" ]; then unzip -oq "$zip"; fi
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.13'
+      - name: Test and build
+        run: |
+          cd "$(dirname "$(find . -name settings.gradle.kts | head -1)")"
+          sed -i 's/android.useAndroidX=false/android.useAndroidX=true/' gradle.properties
+          gradle testDebugUnitTest assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v6
+        with:
+          name: emi-locker-debug-apk
+          path: '**/build/outputs/apk/debug/*.apk'
+          if-no-files-found: error
